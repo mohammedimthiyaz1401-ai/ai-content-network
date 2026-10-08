@@ -549,13 +549,17 @@ def assemble_video(
     filename = f"{channel}_{video_type}_{timestamp}.mp4"
     output_path = str(VIDEOS_DIR / filename)
     
+    # 'medium' made the 8-minute 1080p export take ~2 hours of the runner's
+    # time (long-form runs were landing at 117-121 minutes, right at the job
+    # timeout). 'veryfast' is ~2-2.5x quicker at the same CRF with only a
+    # marginal quality difference for this content; shorts keep 'fast'.
     video.write_videofile(
         output_path,
         fps=FPS,
         codec="libx264",
         audio_codec="aac",
         threads=4,
-        preset="medium" if not is_short else "fast",
+        preset="veryfast" if not is_short else "fast",
         logger=None,
     )
     

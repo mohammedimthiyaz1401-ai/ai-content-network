@@ -37,6 +37,9 @@ jobs:
 
       - name: Run Pipeline (Shorts Only)
         env:
+          # Stream output live - without this the step log stays blank until
+          # the step finishes.
+          PYTHONUNBUFFERED: '1'
           REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FREE_TIER: ${{ vars.FREE_TIER }}
