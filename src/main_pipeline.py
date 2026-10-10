@@ -123,6 +123,12 @@ def run_media_generator(channel: str, scripts: list) -> list:
         title = script.get("title", "Untitled")
         
         try:
+            # Only the entries THIS video adds count against it. The fallback
+            # log is global for the run, so reading all of it meant one early
+            # fallback (e.g. a single failed image call) marked every later
+            # video "degraded" - which the upload gate then refused to publish.
+            log_mark = len(get_fallback_log())
+
             print("[IMAGES] Generating SDXL images...")
             image_paths = generate_video_visuals(
                 prompt=title,
@@ -138,7 +144,7 @@ def run_media_generator(channel: str, scripts: list) -> list:
             
             # Determine if we had to fall back to a lower-quality method
             # by inspecting the fallback log entries produced for this video.
-            log = get_fallback_log()
+            log = get_fallback_log()[log_mark:]
             used_fallback = any(
                 e.get("status") == "fallback_used" for e in log
             )
@@ -391,7 +397,20 @@ def run_pipeline(test_mode: bool = False):
             
             trends = run_trend_sniffer(ch, max_results=3)
             
-            scripts = run_scriptwriter(ch, trends, num_scripts=DAILY_TARGETS["longform"])
+            # Shorts are clipped from a rendered long-form source, so a
+            # shorts-only run (LONGFORM_TARGET=0, SHORTS_TARGET>0) still needs
+            # one source script. Passing num_scripts=0 made `trends[:0]` an
+            # empty list: the scriptwriter loop never executed, the run
+            # produced nothing, and it still exited 0 - every Daily Shorts run
+            # since 2026-09-10 printed "0/1 uploaded successfully" while
+            # posting nothing at all.
+            num_scripts = DAILY_TARGETS["longform"]
+            if num_scripts == 0 and DAILY_TARGETS["shorts"] > 0:
+                num_scripts = 1
+                print("[SHORTS-ONLY] LONGFORM_TARGET=0 - generating 1 source "
+                      "script to clip the short(s) from")
+            
+            scripts = run_scriptwriter(ch, trends, num_scripts=num_scripts)
             
             if not scripts:
                 print(f"[SKIP] No scripts generated for {ch}")
@@ -407,7 +426,18 @@ def run_pipeline(test_mode: bool = False):
             videos.extend(shorts)
             
             if not test_mode:
-                results = run_youtube_uploader(ch, videos)
+                # A shorts-only run still renders a long-form source video to
+                # clip from, but that source is scaffolding: with
+                # LONGFORM_TARGET=0 the workflow asked for shorts only, so it
+                # must not be published.
+                to_upload = videos
+                if not DAILY_TARGETS["longform"]:
+                    withheld = [v for v in videos if not v.get("is_short")]
+                    to_upload = [v for v in videos if v.get("is_short")]
+                    if withheld:
+                        print(f"[GATE] Withholding {len(withheld)} long-form "
+                              f"source video(s) from upload (LONGFORM_TARGET=0)")
+                results = run_youtube_uploader(ch, to_upload)
                 all_results[ch] = results
             else:
                 print("\n[TEST MODE] Skipping YouTube upload")
@@ -451,25 +481,43 @@ def run_pipeline(test_mode: bool = False):
     print("DAILY PIPELINE SUMMARY")
     print("="*60)
     
+    uploaded_total = 0
     for ch, results in all_results.items():
         success = sum(1 for r in results if r.get("success"))
         total = len(results)
+        uploaded_total += success
         print(f"[{CHANNELS[ch]['name']}] {success}/{total} uploaded successfully")
     
     # Targets summary
     print("\n" + "="*60)
     print("TARGETS CHECK")
     print("="*60)
+    targets_met = True
     for ch, report in all_videos_report.items():
         counts = report["counts"]
         met = report["targets_met"]
         print(f"[{CHANNELS[ch]['name']}] "
               f"Long: {counts['longform_passed']}/{counts['longform_target']} ({'MET' if met['longform'] else 'MISSED'}) | "
               f"Shorts: {counts['shorts_passed']}/{counts['shorts_target']} ({'MET' if met['shorts'] else 'MISSED'})")
+        targets_met = targets_met and met["longform"] and met["shorts"]
     
     print("\n" + "="*60)
     print("PIPELINE COMPLETE")
     print("="*60)
+    
+    # A run that produced no uploads (or missed its targets) must fail.
+    # Previously this function always returned and the process exited 0, so
+    # every Daily Shorts run showed green while uploading nothing at all.
+    if not test_mode:
+        expected = LONGFORM_TARGET + SHORTS_TARGET
+        if uploaded_total == 0 and expected > 0:
+            print(f"\n##[error]No videos were uploaded "
+                  f"(expected up to {expected}). Failing the run.")
+            sys.exit(1)
+        if not targets_met:
+            print(f"\n##[error]Quality/target gates not met for this run. "
+                  f"Failing the run.")
+            sys.exit(1)
     
     return all_results
 

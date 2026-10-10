@@ -61,7 +61,11 @@ jobs:
           LONGFORM_TARGET: '0'
           SHORTS_TARGET: '1'
         run: python src/main_pipeline.py
-        timeout-minutes: 120
+        # Shorts are clipped from a long-form source video, so this run renders
+        # a full long-form first. That render alone took 116-121 minutes in the
+        # long-form workflow, so the old 120-minute cap killed the job just as it
+        # reached the upload step.
+        timeout-minutes: 300
 
       - name: Generate report
         if: always()
