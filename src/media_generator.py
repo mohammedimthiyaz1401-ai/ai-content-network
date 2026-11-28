@@ -200,6 +200,25 @@ def generate_image_sdxl(prompt: str, channel: str = "channel_1", width: int = 10
     return str(filepath)
 
 
+# --- Pollinations free-tier rate limiter -------------------------------------
+# As of 2026-11 the anonymous tier allows only 1 image every 45 seconds per IP
+# (HTTP 402 FREE_LIMIT). Space requests out process-wide and retry so a full
+# video's shot list still completes instead of dropping to placeholders.
+POLLINATIONS_MIN_INTERVAL = 47  # seconds (45s limit + safety margin)
+_pollinations_last_request_ts = 0.0
+
+
+def _pollinations_wait_slot() -> None:
+    """Sleep until the next allowed Pollinations request slot."""
+    global _pollinations_last_request_ts
+    elapsed = time.time() - _pollinations_last_request_ts
+    wait = POLLINATIONS_MIN_INTERVAL - elapsed
+    if wait > 0:
+        print(f"[POLLINATIONS] Free tier: waiting {wait:.0f}s for rate-limit slot...")
+        time.sleep(wait)
+    _pollinations_last_request_ts = time.time()
+
+
 def generate_image_pollinations(prompt: str, channel: str = "channel_1", width: int = 1024, height: int = 1024) -> str:
     """
     FREE TIER primary image generation via Pollinations.ai (no API key, $0).
@@ -207,6 +226,10 @@ def generate_image_pollinations(prompt: str, channel: str = "channel_1", width: 
       https://image.pollinations.ai/prompt/<prompt>?width=&height=&seed=&nologo=true
     No credit card, no token. Filename includes the seed so re-running a topic
     gives consistent visuals (same prompt + seed -> same image).
+
+    Rate-limited: the anonymous tier allows 1 image / 45s / IP (HTTP 402
+    FREE_LIMIT since 2026-11). Requests are spaced process-wide and retried
+    so multi-shot videos don't fall back to placeholders.
     """
     seed = CHANNEL_SEEDS.get(channel, int(time.time()) % 100000)
     url = (
@@ -216,22 +239,37 @@ def generate_image_pollinations(prompt: str, channel: str = "channel_1", width: 
     )
 
     print(f"[POLLINATIONS] Generating free image for {channel}...")
-    try:
-        # Pollinations can take a while on first cold call; generous timeout.
-        resp = requests.get(url, timeout=180)
-        resp.raise_for_status()
-        if len(resp.content) < 5_000:
-            raise RuntimeError(f"Image suspiciously small ({len(resp.content)} bytes)")
-        filename = f"{channel}_freeimg_{seed}_{int(time.time())}.png"
-        filepath = IMAGES_DIR / filename
-        with open(filepath, "wb") as f:
-            f.write(resp.content)
-        log_fallback("image", "Pollinations free", "used", f"seed={seed}")
-        print(f"[POLLINATIONS] Image saved: {filepath.name}")
-        return str(filepath)
-    except Exception as e:
-        log_fallback("image", "Pollinations free", "failed", str(e)[:200])
-        raise
+    last_error: Exception = RuntimeError("Pollinations not attempted")
+    for attempt in range(3):
+        _pollinations_wait_slot()
+        try:
+            # Pollinations can take a while on first cold call; generous timeout.
+            resp = requests.get(url, timeout=180)
+            if resp.status_code == 402:
+                try:
+                    detail = resp.json().get("error", {}).get("message", "free limit reached")
+                except Exception:
+                    detail = resp.text[:120]
+                print(f"[POLLINATIONS] 402 FREE_LIMIT (attempt {attempt + 1}/3): {detail}")
+                last_error = RuntimeError(f"402 FREE_LIMIT: {detail}")
+                continue  # next loop iteration waits out the 45s window
+            resp.raise_for_status()
+            if len(resp.content) < 5_000:
+                raise RuntimeError(f"Image suspiciously small ({len(resp.content)} bytes)")
+            filename = f"{channel}_freeimg_{seed}_{int(time.time())}.png"
+            filepath = IMAGES_DIR / filename
+            with open(filepath, "wb") as f:
+                f.write(resp.content)
+            log_fallback("image", "Pollinations free", "used", f"seed={seed}")
+            print(f"[POLLINATIONS] Image saved: {filepath.name}")
+            return str(filepath)
+        except Exception as e:
+            last_error = e
+            print(f"[POLLINATIONS] attempt {attempt + 1}/3 failed: {str(e)[:150]}")
+            time.sleep(5)
+
+    log_fallback("image", "Pollinations free", "failed", str(last_error)[:200])
+    raise last_error
 
 
 def generate_image_fallback(prompt: str, channel: str) -> str:
