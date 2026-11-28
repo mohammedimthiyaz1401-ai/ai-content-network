@@ -1,7 +1,7 @@
 # ============================================================
 # 🧠 AI CONTENT NETWORK - MEMORY FILE
 # ============================================================
-# LAST UPDATED: 2026-08-18 (FREE_TIER=1 ZERO-EXPENSE MODE implemented; no cloud server needed)
+# LAST UPDATED: 2026-11-15 (Pollinations 402 FREE_LIMIT fix: 1 img/45s rate limiting + retry in media_generator.py)
 # STATUS: IN PROGRESS
 # CURRENT PHASE: FREE_TIER=1 mode live - zero expense, runs on GitHub Actions alone, no laptop, no server
 # ============================================================
@@ -460,6 +460,20 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
      ... 102 KB" - first time animated host produced!) and static host clips now skipped
      (audio-delay fix). Both prior fixes are live and good.
    - Test re-dispatch: run 31928519360 (morning workflow) to confirm no timeout.
+✅ Step 31: POLLINATIONS 402 FREE_LIMIT RATE-LIMIT FIX (2026-11-15)
+   - Root cause of the 2026-11-14 "USED FALLBACK METHOD - NEEDS MANUAL REVIEW" report:
+     Pollinations anonymous tier now allows only 1 image / 45s / IP (HTTP 402 FREE_LIMIT,
+     error: "Free limit reached: 1 image every 45 seconds per IP"). The pipeline fired
+     ~10 images in ~2s -> shot 1 OK, shots 2-10 all 402 -> Placeholder images for the video.
+   - FIX in src/media_generator.py: generate_image_pollinations() now (a) spaces requests
+     process-wide to 1 per 47s via _pollinations_wait_slot(), (b) retries up to 3 attempts,
+     treating 402 specially (parses the JSON error, waits out the window, retries).
+     All attempts exhausted -> same "failed" log + raise as before -> placeholder last resort.
+   - Cost: ~47s per image -> a 10-image video adds ~7-8 min (fine for scheduled runs).
+   - Alternative noted: pollen key (https://enter.pollinations.ai/?ref=classic) gives
+     unlimited images if the free signup is ever wanted; not needed with rate limiting.
+   - Verified: reproduced the 402 live (1 OK, then 402s) + read-back of patched code.
+     py_compile NOT run locally (no Python on this machine) - next scheduled run is the test.
 
 
 # ============================================================
