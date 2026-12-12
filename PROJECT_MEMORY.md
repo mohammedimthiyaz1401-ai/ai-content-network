@@ -474,6 +474,37 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
      unlimited images if the free signup is ever wanted; not needed with rate limiting.
    - Verified: reproduced the 402 live (1 OK, then 402s) + read-back of patched code.
      py_compile NOT run locally (no Python on this machine) - next scheduled run is the test.
+✅ Step 32: YOUTUBE OAUTH 400 FIX - CONSENT APP PUBLISHED + NEW DESKTOP CLIENT + FRESH TOKENS (2026-12-12)
+   - Root cause of every YouTube upload failure since Oct: Google Cloud OAuth consent
+     screen for project aiscriptforyoutube was stuck in "Testing" status. Apps in Testing
+     expire refresh tokens after 7 days -> stored refresh token died (Oct 14) and every
+     refresh returned OAuth 400 invalid_grant at the upload step. The cat-podcast-
+     automation project had the identical disease (fixed in parallel, same method).
+   - FIX (Google Cloud console, as mohammedimthiyaz1401@gmail.com):
+     1. Published aiscriptforyoutube consent app to Production. Branding completed with
+        privacy+terms URLs (4 HTML pages pushed to mohammedimthiyaz1401-ai/
+        project-dashboard main, SHA-256 verified: privacy.html, terms.html,
+        privacy-cat.html, terms-cat.html).
+     2. Created a NEW Desktop OAuth client 203369489698-dv9pf5hdljuoibl5vkuocfk2m6tvkc0l
+        .apps.googleusercontent.com (scope youtube.upload), completed fresh consent,
+        captured a new refresh token.
+     3. Verified all 3 creds live against oauth2.googleapis.com/token (HTTP 200 + exact
+        scope) BEFORE storing - never trust a transcription of a long token; hash-verify.
+   - FIX (GitHub secrets, mohammedimthiyaz1401-ai/ai-content-network): replaced
+     YOUTUBE_CLIENT_ID (72 chars), YOUTUBE_CLIENT_SECRET (35), YOUTUBE_REFRESH_TOKEN (127),
+     each confirmed by the "Secret updated." flash. The secrets UI shows no timestamps -
+     verify saves via the flash or by a test run.
+   - VERIFICATION: workflow_dispatch daily_morning.yml -> run #97 (id 48917716035,
+     job 150448799097) ALL steps green; run-page step summary shows
+     [PASS] [SHORT] ... audio=Y uploaded=Y and "Shorts: 1/1 passed (MET), Needs review: 0"
+     (long-form uploaded=N is correct: LONGFORM_TARGET=0 in the shorts-only workflow).
+     First green upload run since the token died. Cat repo verified in parallel: run #69
+     shorts + #44 weekly both green; Ep.16 (xv5zprIwUAQ) live on The Simba Show.
+   - LESSONS: (a) OAuth apps in Testing expire refresh tokens at 7 days - ALWAYS publish
+     to Production for unattended CI; (b) cat podcast needs FULL youtube scope (playlist
+     ops), aiscriptforyoutube only youtube.upload; (c) best error sources when job logs
+     403: unauthenticated /check-runs/{id}/annotations + the $GITHUB_STEP_SUMMARY shown
+     on the run page (read while signed in).
 
 
 # ============================================================
