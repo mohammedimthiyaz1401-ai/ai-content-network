@@ -596,10 +596,35 @@ YOUTUBE ADSENSE:
 - Videos MUST exceed 8 minutes
 - Qualifies for Mid-Roll Ads ($15-$30 CPM)
 
-UPLOAD RULES:
-- Videos uploaded as PRIVATE (not public)
-- Human clicks "Publish" manually
-- This prevents YouTube bot spam detection
+UPLOAD RULES (changed 2026-12-18 - "no review, direct upload please"):
+- Videos uploaded PUBLIC directly (no private-review step)
+- Quality gates in main_pipeline still hold back degraded/silent/failed videos
+- publish_video.yml + scripts/publish_video.py flip any existing video to
+  PUBLIC by ID (same YOUTUBE_* secrets as the daily workflows)
+
+PUBLISH RESULT 2026-12-18 (all pushed to master + API-verified):
+- src/main_pipeline.py 097df081 (privacy_status="public"),
+  src/youtube_uploader.py 54a33465 (public defaults + docs),
+  src/telegram_notifier.py 2bdd3a71 ("PUBLISHED on YouTube" alert),
+  AGENTS.md 79bf2483, BOT_ARCHITECTURE.md 3c175b90,
+  docs/CHANNEL_SETUP_GUIDE.md 0d1ea04f,
+  scripts/publish_video.py 8f11f7d1 -> rewrite f3b7e077,
+  .github/workflows/publish_video.yml 9cad479d
+- Legacy private short BL9eCh-26ew ("Is AI Killing Junior Developer Jobs?
+  The Truth About Coding in 2024 #shorts") flipped to PUBLIC 2026-12-18
+  via YouTube Studio UI; verified with oEmbed HTTP 200 (Aria Future).
+
+OAUTH SCOPE GOTCHA (found 2026-12-18 when publish_video.yml run failed):
+- The YOUTUBE_* refresh tokens were consented with scope youtube.upload
+  ONLY. That allows videos.insert (daily uploads keep working) but NOT
+  videos.list or videos.update - both return 403
+  "insufficientPermissions" / ACCESS_TOKEN_SCOPE_INSUFFICIENT.
+- scripts/publish_video.py therefore checks public state via YouTube
+  oEmbed (needs no scope); the videos.update flip itself still needs a
+  refresh token consented with https://www.googleapis.com/auth/youtube
+  (then update the YOUTUBE_REFRESH_TOKEN secret).
+- Until re-consent happens, flip rare legacy private videos manually in
+  YouTube Studio (browser session as the channel) - tested working.
 
 COMPLIANCE:
 - altered_content: true (2026 AI disclosure)
@@ -757,16 +782,18 @@ GITHUB SECRETS: https://github.com/mohammedimthiyaz1401-ai/ai-content-network/se
 When starting a new session, paste this file and say:
 
 "I am building an AI Content Network project. Here is the memory file 
-with all progress. Last status: Cloud runs are LIVE and SUCCESSFUL. Morning
-run 31876311262 produced 1 long + 2 shorts (all uploaded PRIVATE, uploaded=Y).
-Pipeline split into daily_morning (06:00) + daily_night (18:00), 1 long + 2
-shorts each. YOUTUBE_CHANNEL_ID_CH1 secret + config fallback fixed. SadTalker
-tenacity reraise=True bug fixed (commit 9c800ec) - night run is the first
-LIVE test of the talking host. Per-upload Telegram PRIVATE-review alerts
-added. Ken Burns + crossfade in. Local GPU models + RunPod scripts ready for
+with all progress. Last status: Cloud runs are LIVE and SUCCESSFUL. As of
+2026-12-18 videos upload PUBLIC directly (no private-review step; quality
+gates still hold back bad videos) - see UPLOAD RULES / PUBLISH RESULT.
+Legacy private short BL9eCh-26ew published 2026-12-18. OAuth tokens have
+youtube.upload scope only (videos.update needs full youtube scope - see
+OAUTH SCOPE GOTCHA). Pipeline split into daily_morning (06:00) +
+daily_night (18:00), 1 long + 2 shorts each. SadTalker tenacity
+reraise=True bug fixed (commit 9c800ec). Telegram alerts now say PUBLISHED.
+Ken Burns + crossfade in. Local GPU models + RunPod scripts ready for
 Channel 2 (~$15-25/mo, $0 Replicate). Replicate balance ~$2.35.
-Next step: check night run result (did SadTalker animate the host?), have the
-user review/publish the PRIVATE uploads, then decide GPU server vs Replicate."
+Next step: watch the next scheduled run go straight to public, then
+decide GPU server vs Replicate."
 
 
 # ============================================================
