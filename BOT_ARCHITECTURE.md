@@ -121,7 +121,7 @@ ai-content-network/
 
 | Platform | Privacy | Disclosure |
 |---|---|---|
-| YouTube | PRIVATE (manual publish) | `altered_content: true` |
+| YouTube | PUBLIC (direct publish, no review step) | `altered_content: true` |
 | Instagram | PUBLIC (manual post) | "AI" watermark |
 
 ---
