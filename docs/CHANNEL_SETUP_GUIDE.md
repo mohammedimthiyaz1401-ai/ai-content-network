@@ -83,7 +83,7 @@ money making apps
 - **Language:** English (US)
 - **Category:** Science & Technology (28)
 - **Licence:** Standard YouTube Licence
-- **Visibility:** PRIVATE (human-in-the-loop publishing on purpose)
+- **Visibility:** PUBLIC (direct publish - quality gates decide what uploads)
 - **Comments:** On (or restricted - your call)
 - **AI disclosure (altered content):** Already set programmatically
 
@@ -104,7 +104,7 @@ Enrollment is optional but helps analytics. Recommended:
 ---
 
 ## 11. Automation / AI Disclosure
-Videos are uploaded PRIVATE with `alteredContent: true` - YouTube's
+Videos are uploaded PUBLIC with `alteredContent: true` - YouTube's
 required AI-content disclosure flag is already applied by
 `src/youtube_uploader.py` (line 95).
 
@@ -113,7 +113,7 @@ required AI-content disclosure flag is already applied by
 ## 12. Important / Safe practices
 - YouTube requires genuine long-term engagement; consistent daily uploads of
   quality content is the plan (2 long-form + 4 Shorts/day).
-- All uploads remain PRIVATE until you review and publish manually.
+- Uploads go public immediately - no manual publish step.
 - Keep recommended video length 8-12 min for long-form for early retention.
 
 ---
