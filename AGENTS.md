@@ -25,7 +25,10 @@ YouTube channel producing AI/tech content. Aria Future host with talking-head an
 1. Push to master branch
 2. GitHub Actions triggers daily_morning.yml (Mon-Fri 6AM UTC) or daily_night.yml (Saturday 6PM UTC)
 3. Pipeline runs main_pipeline.py
-4. Video uploaded to YouTube
+4. Video uploaded to YouTube **PUBLIC directly** (quality gates still hold back
+   degraded/silent/failed videos - there is NO private-review step)
+5. publish_video.yml (manual, Actions tab): flip any existing video to PUBLIC
+   by ID, e.g. `python scripts/publish_video.py <video_id>`
 
 ## Fallback Chain
 - Images: Kaggle GPU SDXL → Local SDXL → Replicate SDXL → Pollinations → Placeholder
