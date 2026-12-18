@@ -29,6 +29,9 @@ YouTube channel producing AI/tech content. Aria Future host with talking-head an
    degraded/silent/failed videos - there is NO private-review step)
 5. publish_video.yml (manual, Actions tab): flip any existing video to PUBLIC
    by ID, e.g. `python scripts/publish_video.py <video_id>`
+   CAVEAT: YOUTUBE_* tokens have youtube.upload scope only -> videos.update
+   returns 403 until re-consent with the full youtube scope; public-state
+   checks use oEmbed (no scope). Legacy privates: flip in YouTube Studio.
 
 ## Fallback Chain
 - Images: Kaggle GPU SDXL → Local SDXL → Replicate SDXL → Pollinations → Placeholder
