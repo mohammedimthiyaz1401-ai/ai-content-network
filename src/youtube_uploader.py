@@ -2,13 +2,14 @@
 youtube_uploader.py
 -------------------
 YouTube Data API v3 integration for automated uploads.
-All videos uploaded as PRIVATE (human-in-the-loop publish).
+Videos are published PUBLIC directly (no private-review step); the
+quality gates in main_pipeline.py still decide what gets uploaded.
 
 Uses OAuth2 with refresh token (no browser needed after initial setup).
 
 Compliance:
 - altered_content: true (2026 AI disclosure)
-- Human publishes manually
+- Published directly (no manual review)
 
 NO .env dependency - uses config.py
 """
@@ -78,7 +79,7 @@ def upload_video(
     channel: str,
     category_id: str = "28",
     thumbnail_path: Optional[str] = None,
-    privacy_status: str = "private",
+    privacy_status: str = "public",
 ) -> Dict:
     print(f"\n{'='*60}")
     print(f"YOUTUBE UPLOAD")
@@ -203,7 +204,7 @@ def upload_thumbnail(video_id: str, thumbnail_path: str, access_token: str):
         print(f"[WARN] Thumbnail upload response: {response.status_code}")
 
 
-def batch_upload(videos: list, channel: str, privacy_status: str = "private") -> list:
+def batch_upload(videos: list, channel: str, privacy_status: str = "public") -> list:
     results = []
     
     print(f"\n{'='*60}")
@@ -226,7 +227,7 @@ def batch_upload(videos: list, channel: str, privacy_status: str = "private") ->
             result["success"] = True
             results.append(result)
             
-            # Alert the owner the moment a private video lands for review
+            # Alert the owner the moment a video is published
             if result.get("success") and result.get("video_id"):
                 try:
                     from telegram_notifier import send_upload_notification
