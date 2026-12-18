@@ -59,9 +59,8 @@ def send_report(render_human: str) -> bool:
 
 def send_upload_notification(video: dict) -> bool:
     """
-    Notify the owner when a video is uploaded to YouTube as PRIVATE.
-    Message includes the title, type, duration, and the direct review URL
-    so the owner can watch -> validate -> make public.
+    Notify the owner when a video is published to YouTube as PUBLIC.
+    Message includes the title, type, duration, and the direct watch URL.
     """
     if not telegram_configured():
         return False
@@ -74,14 +73,14 @@ def send_upload_notification(video: dict) -> bool:
     dur_str = f"{int(dur//60)}:{int(dur%60):02d}" if dur else "?"
 
     lines = [
-        "<b>📤 New video uploaded (PRIVATE - awaiting your review)</b>",
+        "<b>📤 New video PUBLISHED on YouTube</b>",
         f"\n🎬 <b>{title}</b>",
         f"\nType: {kind}",
         f"Duration: {dur_str}",
     ]
     if url:
-        lines.append(f"\n🔗 <a href=\"{url}\">Review on YouTube Studio</a>")
-    lines.append("\n<i>Video is PRIVATE. Watch, validate, then set to Public.</i>")
+        lines.append(f"\n🔗 <a href=\"{url}\">Watch on YouTube</a>")
+    lines.append("\n<i>Video is public - uploaded directly, no review needed.</i>")
 
     return send_message("\n".join(lines))
 
