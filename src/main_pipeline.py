@@ -8,7 +8,7 @@ Runs the complete daily content generation pipeline:
 3. Media Generator → Create images + voice
 4. Video Assembler → Stitch everything
 5. Validator → Quality gates (8-min minimum, thumbnail, audio, resolution)
-6. YouTube Uploader → Upload as Private (only videos that pass gates)
+6. YouTube Uploader → Publish directly as Public (only videos that pass gates)
 7. Reporter → Daily report vs targets (did we hit 2 long + 4 shorts?)
 
 Focus: Channel 1 only (Aria Future)
@@ -367,7 +367,9 @@ def run_youtube_uploader(channel: str, videos: list) -> list:
         hashtag_str = " ".join([f"#{tag.replace(' ', '')}" for tag in hashtags])
         video["description"] = f"{video['description']}\n\n{hashtag_str}"
     
-    results = batch_upload(valid_videos, channel, privacy_status="private")
+    # Direct publish: pass good videos straight through as PUBLIC.
+    # Quality gates above still hold back degraded/silent/failed videos.
+    results = batch_upload(valid_videos, channel, privacy_status="public")
     
     # Record upload status onto videos for the report
     for video, res in zip(valid_videos, results):
