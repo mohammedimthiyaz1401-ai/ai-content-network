@@ -1,13 +1,13 @@
 # ============================================================
-# 🧠 AI CONTENT NETWORK - MEMORY FILE
+# ð§  AI CONTENT NETWORK - MEMORY FILE
 # ============================================================
-# LAST UPDATED: 2026-11-15 (Pollinations 402 FREE_LIMIT fix: 1 img/45s rate limiting + retry in media_generator.py)
+# LAST UPDATED: 2026-12-28 (QUALITY UPGRADE: word-synced captions + sentence-aligned shot pacing + ambient music bed + crf17 + native 16:9 images + 6x Pollinations retries + AvaMultilingual voice)
 # STATUS: IN PROGRESS
 # CURRENT PHASE: FREE_TIER=1 mode live - zero expense, runs on GitHub Actions alone, no laptop, no server
 # ============================================================
 # ============================================================
 
-# ⚠️ IMPORTANT: THIS FILE MUST BE UPDATED AFTER EVERY CHANGE
+# â ï¸ IMPORTANT: THIS FILE MUST BE UPDATED AFTER EVERY CHANGE
 # Every time you make any modification to the project,
 # update this file to reflect the current state.
 # This is the single source of truth for the project.
@@ -38,9 +38,9 @@ LATER: Create separate accounts for Channel 2 & 3
 
 | Channel | Name | Status |
 |---------|------|--------|
-| Ch.1 | Aria Future | ✅ ACTIVE - Building now |
-| Ch.2 | Future Intelligence News | 🔜 LATER (separate account) |
-| Ch.3 | The Mystery Algorithm | 🔜 LATER (separate account) |
+| Ch.1 | Aria Future | â ACTIVE - Building now |
+| Ch.2 | Future Intelligence News | ð LATER (separate account) |
+| Ch.3 | The Mystery Algorithm | ð LATER (separate account) |
 
 WHY SEPARATE ACCOUNTS:
 - Strikes are per-channel (isolated)
@@ -62,16 +62,16 @@ YOUTUBE CHANNEL 1 (Aria Future):
 - Channel ID: UCd5yt5eiM97UDyWkt9mZGQw
 
 YOUTUBE OAUTH2:
-- Client ID: ✅ Stored in GitHub Secrets (YOUTUBE_CLIENT_ID)
-- Client Secret: ✅ Stored in GitHub Secrets (YOUTUBE_CLIENT_SECRET)
-- Refresh Token: ✅ Stored in GitHub Secrets (YOUTUBE_REFRESH_TOKEN)
+- Client ID: â Stored in GitHub Secrets (YOUTUBE_CLIENT_ID)
+- Client Secret: â Stored in GitHub Secrets (YOUTUBE_CLIENT_SECRET)
+- Refresh Token: â Stored in GitHub Secrets (YOUTUBE_REFRESH_TOKEN)
 
 GOOGLE CLOUD PROJECT:
 - Project ID: aiscriptforyoutube
 - Project Name: ai-content-network
 
 GEMINI API:
-- Status: ✅ WORKING (new key tested OK with gemini-3.1-flash-lite)
+- Status: â WORKING (new key tested OK with gemini-3.1-flash-lite)
 - New key AQ.Ab...[stored in load_secrets.ps1 + GitHub Secret] (2026-08-15)
 - OLD key AIzaSyBxacK7Xf1J7cZ4F9Mwmw42j0apZxTBHJ8 was INVALID (API_KEY_INVALID 400)
 - IMPORTANT: GitHub Secret GEMINI_API_KEY NOT updated yet - user must do via
@@ -116,7 +116,7 @@ TALKING HOST (SadTalker):
   look the user complained about. Fix is now pushed + live for night run.
 
 REPLICATE API:
-- Status: ✅ WORKING (tested - SDXL image generated)
+- Status: â WORKING (tested - SDXL image generated)
 - URL: https://replicate.com/account/api-tokens
 - Credit: $5 added (2026-08-14); EMAIL from Replicate 2026-08-15: ~$2.35 left,
   estimated 21h remaining at current burn (~$1/run). Top-up $5 for ~1 more week
@@ -132,14 +132,14 @@ REPLICATE API:
 
 | Secret Name | Status |
 |-------------|--------|
-| REPLICATE_API_TOKEN | ✅ Updated with real token |
-| GEMINI_API_KEY | ✅ Updated by user (new AQ.Ab key) 2026-08-15 |
-| YOUTUBE_CLIENT_ID | ✅ Added |
-| YOUTUBE_CLIENT_SECRET | ✅ Added |
-| YOUTUBE_REFRESH_TOKEN | ✅ Added |
-| YOUTUBE_CHANNEL_ID | ✅ Added (name is actually YOUTUBE_CHANNEL_ID_CH1 - see note) |
-| TELEGRAM_BOT_TOKEN | ✅ Added by user 2026-08-15 (8916953161:...TESTED working) |
-| TELEGRAM_CHAT_ID | ✅ Added by user 2026-08-15 (798122743) |
+| REPLICATE_API_TOKEN | â Updated with real token |
+| GEMINI_API_KEY | â Updated by user (new AQ.Ab key) 2026-08-15 |
+| YOUTUBE_CLIENT_ID | â Added |
+| YOUTUBE_CLIENT_SECRET | â Added |
+| YOUTUBE_REFRESH_TOKEN | â Added |
+| YOUTUBE_CHANNEL_ID | â Added (name is actually YOUTUBE_CHANNEL_ID_CH1 - see note) |
+| TELEGRAM_BOT_TOKEN | â Added by user 2026-08-15 (8916953161:...TESTED working) |
+| TELEGRAM_CHAT_ID | â Added by user 2026-08-15 (798122743) |
 
 IMPORTANT 2026-08-15: GitHub secret is named YOUTUBE_CHANNEL_ID_CH1, but the
 workflow was reading YOUTUBE_CHANNEL_ID -> env var was EMPTY in the first run.
@@ -159,42 +159,42 @@ GitHub Secrets URL: https://github.com/mohammedimthiyaz1401-ai/ai-content-networ
 # ============================================================
 
 ai-content-network/
-├── .github/workflows/
-│   ├── daily_morning.yml    ✅ (06:00 UTC, 1 long + 2 shorts)
-│   └── daily_night.yml      ✅ (18:00 UTC, 1 long + 2 shorts)
-│   (old daily_automation.yml DELETED - it ran BOTH halves in one go and timed out)
-├── src/
-│   ├── __init__.py
-│   ├── config.py               ✅ DONE (API keys - NO .env; YOUTUBE_CHANNEL_ID fallback;
-│   │                                LONGFORM_TARGET/SHORTS_TARGET env (default 2/4))
-│   ├── main_pipeline.py        ✅ DONE (orchestrator; DAILY_TARGETS from config env)
-│   ├── media_generator.py      ✅ DONE (SDXL+XTTS reraise=True; local→Replicate→fallback)
-│   ├── trend_sniffer.py        ✅ REWRITTEN (Gemini brainstorm, NO YouTube scraping)
-│   ├── scriptwriter.py         ✅ DONE (Gemini API, MODEL_NAME exported)
-│   ├── video_assembler.py      ✅ DONE (MoviePy 2.x + PIL text + KEN BURNS + crossfade)
-│   ├── shorts_clipper.py       ✅ NEW (clips 4 shorts from long-form, 9:16)
-│   ├── validation.py           ✅ NEW (quality gates: 8min, thumbnail, audio, res)
-│   ├── reporting.py            ✅ NEW (daily report vs targets + fallback log)
-│   ├── diagnostics.py          ✅ NEW (error type/message/traceback + package versions)
-│   ├── telegram_notifier.py    ✅ NEW (report + PER-UPLOAD PRIVATE-review alerts)
-│   ├── sadtalker_host.py       ✅ NEW (talking host: SadTalker→static, reraise=True)
-│   ├── subtitle_timing.py      ✅ NEW (whisper timed captions + fallback)
-│   ├── local_models.py         ✅ NEW (local SDXL/XTTS/SadTalker for GPU server)
-│   └── youtube_uploader.py     ✅ DONE (OAuth2 refresh token; upload notifications)
-├── data/
-│   ├── scripts/
-│   ├── audio/
-│   ├── images/
-│   ├── videos/
-│   ├── shorts/                 (NEW - clipped shorts land here)
-│   ├── reports/                (NEW - daily reports <channel>_<date>.txt/.json)
-│   └── subtitles/
-├── assets/
-│   ├── voice_samples/          channel_1.wav (edge-tts Aria, 15s - may swap for ElevenLabs)
-│   └── fonts/
-├── .gitignore
-├── requirements.txt
-└── BOT_ARCHITECTURE.md
+âââ .github/workflows/
+â   âââ daily_morning.yml    â (06:00 UTC, 1 long + 2 shorts)
+â   âââ daily_night.yml      â (18:00 UTC, 1 long + 2 shorts)
+â   (old daily_automation.yml DELETED - it ran BOTH halves in one go and timed out)
+âââ src/
+â   âââ __init__.py
+â   âââ config.py               â DONE (API keys - NO .env; YOUTUBE_CHANNEL_ID fallback;
+â   â                                LONGFORM_TARGET/SHORTS_TARGET env (default 2/4))
+â   âââ main_pipeline.py        â DONE (orchestrator; DAILY_TARGETS from config env)
+â   âââ media_generator.py      â DONE (SDXL+XTTS reraise=True; localâReplicateâfallback)
+â   âââ trend_sniffer.py        â REWRITTEN (Gemini brainstorm, NO YouTube scraping)
+â   âââ scriptwriter.py         â DONE (Gemini API, MODEL_NAME exported)
+â   âââ video_assembler.py      â DONE (MoviePy 2.x + PIL text + KEN BURNS + crossfade)
+â   âââ shorts_clipper.py       â NEW (clips 4 shorts from long-form, 9:16)
+â   âââ validation.py           â NEW (quality gates: 8min, thumbnail, audio, res)
+â   âââ reporting.py            â NEW (daily report vs targets + fallback log)
+â   âââ diagnostics.py          â NEW (error type/message/traceback + package versions)
+â   âââ telegram_notifier.py    â NEW (report + PER-UPLOAD PRIVATE-review alerts)
+â   âââ sadtalker_host.py       â NEW (talking host: SadTalkerâstatic, reraise=True)
+â   âââ subtitle_timing.py      â NEW (whisper timed captions + fallback)
+â   âââ local_models.py         â NEW (local SDXL/XTTS/SadTalker for GPU server)
+â   âââ youtube_uploader.py     â DONE (OAuth2 refresh token; upload notifications)
+âââ data/
+â   âââ scripts/
+â   âââ audio/
+â   âââ images/
+â   âââ videos/
+â   âââ shorts/                 (NEW - clipped shorts land here)
+â   âââ reports/                (NEW - daily reports <channel>_<date>.txt/.json)
+â   âââ subtitles/
+âââ assets/
+â   âââ voice_samples/          channel_1.wav (edge-tts Aria, 15s - may swap for ElevenLabs)
+â   âââ fonts/
+âââ .gitignore
+âââ requirements.txt
+âââ BOT_ARCHITECTURE.md
 
 
 # ============================================================
@@ -276,124 +276,146 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
 # 7. WHAT'S COMPLETED
 # ============================================================
 
-✅ Step 1: Project folder structure created
-✅ Step 2: requirements.txt set up
-✅ Step 3: media_generator.py written (SDXL + XTTS-v2)
-✅ Step 4: trend_sniffer.py written (YouTube scraper)
-✅ Step 5: scriptwriter.py written (Gemini API)
-✅ Step 6: video_assembler.py written (MoviePy)
-✅ Step 7: youtube_uploader.py written (OAuth2)
-✅ Step 8: main_pipeline.py written (orchestrator)
-✅ Step 9: config.py created (NO .env dependency)
-✅ Step 10: GitHub Actions workflow created
-✅ Step 11: GitHub Secrets added
-✅ Step 12: YouTube OAuth2 tokens obtained
-✅ Step 13: .env file removed (not needed)
-✅ Step 13b: scriptwriter.py migrated to google-genai (gemini-3.1-flash-lite)
-✅ Step 13c: trend_sniffer.py updated for youtube-transcript-api v1.x API
-✅ Step 13d: requirements.txt updated (google-genai)
-✅ Step 13e: scripts/load_secrets.ps1.example added for local testing
-✅ Step 14: Replicate API token obtained and tested (SDXL image generated)
+✅ 2026-12-28 QUALITY UPGRADE (3 commits, head 724c1c2):
+   - media_generator: Pollinations retries 3->6 + 15s backoff on 5xx (root cause of
+     Dec 24/25 failures: 503 blip outlasted ~2min window -> placeholder -> degraded
+     -> held back -> 0 shorts -> gate fail); images 1024x1024->1920x1080 (square
+     was being stretched to 16:9); cinematic style-suffix prompts; placeholder
+     -> 1920x1080; voice Jenny -> en-US-AvaMultilingualNeural +3% rate;
+     edge-tts boundary=WordBoundary captures per-word timings -> <audio>_words.json
+     sidecar (graceful TypeError fallback for old edge-tts).
+   - subtitle_timing: word sidecar is now the PRIMARY timing source (pause >=0.45s
+     / sentence chunking); whisper stays opt-in (WHISPER_SUBTITLES=1); fixed chunks
+     remain the failsafe so assembly never breaks.
+   - video_assembler: explicit crf 17 on both exports (was x264 default 23);
+     compute_shot_durations snaps shot cuts to sentence/pause boundaries (min 2.5s
+     shot, durations sum exactly to audio length); procedural ambient music bed
+     (assets/music/bed.wav generated once via numpy, mixed at volume 0.15 with
+     AudioLoop + fades); durations wired through load_images/create_video_from_images.
+   - Verified locally: E2E smoke ALL PASS (23.66s voice -> 4 shots
+     [5.92,5.79,5.34,6.61] snapped to pauses, 64s bed, 9 word-timed caption chunks
+     starting 0.07s, h264+aac mp4 exact duration); all 3 files byte-exact vs local
+     via contents API before dispatch.
+   - Dec 28 Daily Shorts run #108 dispatched (workflow_dispatch @ 724c1c2);
+     accidental duplicate #109 cancelled.
+â Step 1: Project folder structure created
+â Step 2: requirements.txt set up
+â Step 3: media_generator.py written (SDXL + XTTS-v2)
+â Step 4: trend_sniffer.py written (YouTube scraper)
+â Step 5: scriptwriter.py written (Gemini API)
+â Step 6: video_assembler.py written (MoviePy)
+â Step 7: youtube_uploader.py written (OAuth2)
+â Step 8: main_pipeline.py written (orchestrator)
+â Step 9: config.py created (NO .env dependency)
+â Step 10: GitHub Actions workflow created
+â Step 11: GitHub Secrets added
+â Step 12: YouTube OAuth2 tokens obtained
+â Step 13: .env file removed (not needed)
+â Step 13b: scriptwriter.py migrated to google-genai (gemini-3.1-flash-lite)
+â Step 13c: trend_sniffer.py updated for youtube-transcript-api v1.x API
+â Step 13d: requirements.txt updated (google-genai)
+â Step 13e: scripts/load_secrets.ps1.example added for local testing
+â Step 14: Replicate API token obtained and tested (SDXL image generated)
    - Added $5 Replicate credit
    - Fixed model version (latest tag broken, use version ID)
-✅ Step 15: Gemini prepay credits bought ($10) - API now works
+â Step 15: Gemini prepay credits bought ($10) - API now works
    - Was hitting 403 (billing disabled) then 429 (prepay credits depleted)
    - Fixed by: enabling billing + buying $10 prepay credits
-✅ Step 16: All GitHub Secrets updated with real values
+â Step 16: All GitHub Secrets updated with real values
    - REPLICATE_API_TOKEN, GEMINI_API_KEY both updated
-✅ Step 17: Full pipeline test run locally (partial)
+â Step 17: Full pipeline test run locally (partial)
    - Trend sniffer: FAILED - YouTube IP-blocking transcript requests (0 found)
    - Scriptwriter: FAILED - GEMINI_API_KEY now INVALID (see section 3)
    - Test revealed 2 bugs now fixed below
-✅ Step 17b: media_generator.py FALLBACK CHAIN + rate-limit throttling added
-   - FALLBACK_CHAIN images: SDXL Replicate (v1) → Placeholder (always works)
-   - FALLBACK_CHAIN voice: XTTS Replicate (v1) → Offline TTS (v2) → Silent (v3)
+â Step 17b: media_generator.py FALLBACK CHAIN + rate-limit throttling added
+   - FALLBACK_CHAIN images: SDXL Replicate (v1) â Placeholder (always works)
+   - FALLBACK_CHAIN voice: XTTS Replicate (v1) â Offline TTS (v2) â Silent (v3)
    - FIXED: XTTS model ref corrected to lucataco/xtts-v2 (was coqui-ai = 404)
    - FIXED: Replicate rate limit (6 req/min <$5 credit) - 12s throttle added
-   - FALLBACK_LOG tracks every method attempt → shown in daily report
-✅ Step 18: video_assembler.py rewritten for moviepy 2.x (imports OK)
-✅ Step 18b: validation.py created - QUALITY GATES before upload
+   - FALLBACK_LOG tracks every method attempt â shown in daily report
+â Step 18: video_assembler.py rewritten for moviepy 2.x (imports OK)
+â Step 18b: validation.py created - QUALITY GATES before upload
    - 8-min minimum for long-form (480s), shorts 15s
    - Thumbnail exists + size, resolution matches, audio track, file size, metadata
    - validate_video() returns pass/fail + per-check messages
-✅ Step 18c: reporting.py created - DAILY VALIDATION REPORT
+â Step 18c: reporting.py created - DAILY VALIDATION REPORT
    - Answers: did we hit 2 long + 4 shorts today?
    - Shows PASS/FAIL/REVIEW per video + FALLBACK METHOD LOG
    - Saves data/reports/<channel>_<date>.txt + .json + latest mirrors
-✅ Step 18d: shorts_clipper.py created - CLIP 4 SHORTS FROM LONG-FORM (9:16)
+â Step 18d: shorts_clipper.py created - CLIP 4 SHORTS FROM LONG-FORM (9:16)
    - Chosen strategy: clip from long-form (zero extra API cost)
    - Crops center vertical strip, keeps audio, 45s each
    - Only clips from PASSED + PREMIUM (non-degraded) long videos
-✅ Step 18e: telegram_notifier.py created - PUSH DAILY REPORT TO TELEGRAM
+â Step 18e: telegram_notifier.py created - PUSH DAILY REPORT TO TELEGRAM
    - Needs TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (add to Secrets)
    - No-op safely when not configured
-✅ Step 18f: main_pipeline.py wired for validation + shorts + telegram
-   - DEGRADED POLICY: fallback/silent videos NOT auto-uploaded → flagged NEEDS REVIEW
+â Step 18f: main_pipeline.py wired for validation + shorts + telegram
+   - DEGRADED POLICY: fallback/silent videos NOT auto-uploaded â flagged NEEDS REVIEW
    - YouTube uploader only uploads PASSED + premium videos
    - Full daily report pushed to Telegram after each run
-✅ Step 18g: diagnostics.py created - SELF-CONTAINED DIAGNOSTIC BLOCK
+â Step 18g: diagnostics.py created - SELF-CONTAINED DIAGNOSTIC BLOCK
    - Every stage records full error: type, message, traceback (last 3000 chars)
    - System info: platform, python version, ALL package versions
    - Appended to Telegram report so pasting it lets AI diagnose + fix
    - Failure runs ALSO push a "<b>Pipeline FAILED</b>" Telegram message with diag
-✅ Step 19: trend_sniffer.py REWRITTEN - NO YouTube scraping (2026-08-15)
+â Step 19: trend_sniffer.py REWRITTEN - NO YouTube scraping (2026-08-15)
    - YouTube transcript API was IP-blocked locally AND would block GitHub Actions.
    - NEW: Gemini brainstorm generates fresh topics (titles + 15-word seed); fallback
      = curated evergreen topics (always works, $0). Scraping code removed entirely.
    - TESTED: Gemini returned 3 fresh topics ("OpenAI Just Changed Everything"...)
-✅ Step 20: Voice + host URI bug FIXED (2026-08-15)
+â Step 20: Voice + host URI bug FIXED (2026-08-15)
    - XTTS-v2: speaker must be uploaded URI. Added _get_speaker_url() using
      replicate.files.create(), cached 23h. TESTED - generated real 5.97s audio.
    - SadTalker: source_image + driven_audio both must be URIs. Added get_uploaded_uri().
    - Replicate SDK 1.0.7 output is FileOutput obj (.url), not list - added
      _extract_output_url() helper. TESTED.
-✅ Step 21: video_assembler assembly bug investigation (2026-08-15)
+â Step 21: video_assembler assembly bug investigation (2026-08-15)
    - Full run produced a REAL 13MB longform with real XTTS voice (not silent).
    - Isolated test assembled a valid 15s MP4 (h264 + aac). Assembly OK.
    - Bottleneck: MoviePy encoding an 8-min 1080p video takes ~45 min, so a full
      2-long+4-shorts+host run cannot finish in one 60-min local session.
      GitHub Actions nightly (no such cap) is the production path.
-✅ Step 22: New GEMINI key obtained + TESTED (2026-08-15)
+â Step 22: New GEMINI key obtained + TESTED (2026-08-15)
    - AQ.Ab...[stored in load_secrets.ps1 + GitHub Secret] works with gemini-3.1-flash-lite
    - Scriptwriter tested: 1711-word script generated. Trend brainstorm also works.
-✅ Step 23: Telegram notifier TESTED LIVE (2026-08-15)
+â Step 23: Telegram notifier TESTED LIVE (2026-08-15)
    - Bot token + chat id 798122743 in local secrets -> test message SENT & received
    - Daily report render -> Telegram push confirmed (559 chars sent)
-✅ Step 24: GitHub Secrets updated by user + voice sample swapped (2026-08-15)
+â Step 24: GitHub Secrets updated by user + voice sample swapped (2026-08-15)
    - User updated GEMINI_API_KEY / TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID on GitHub web
    - User pushed ElevenLabs Rachel voice sample directly to GitHub (19.2s, 44.1kHz).
    - Local synced to match (fetch/rebase). Remote master == local HEAD.
-✅ Step 25: Cloud run #1 DISPATCHED on GitHub Actions (2026-08-15)
+â Step 25: Cloud run #1 DISPATCHED on GitHub Actions (2026-08-15)
    - Manual workflow_dispatch (HTTP 204). Run #1 "Daily Content Generation" in progress.
    - Passed: checkout, python setup, deps install, FFmpeg install. Now in Run Pipeline.
    - Monitoring: https://github.com/mohammedimthiyaz1401-ai/ai-content-network/actions/runs/31869862758
-✅ Step 25b: requisites.txt SLIMMED (2026-08-15)
+â Step 25b: requisites.txt SLIMMED (2026-08-15)
    - REMOVED unused: yt-dlp, pydantic, youtube-transcript-api (trend sniffer no
      longer scrapes YouTube). KEPT openai-whisper (used for timed subtitles).
-✅ Step 25c: TIMED SUBTITLES added (WhisperX-style) - subtitle_timing.py
+â Step 25c: TIMED SUBTITLES added (WhisperX-style) - subtitle_timing.py
    - Whisper base model transcribes the generated audio -> REAL timestamped captions
-     (字幕 appear exactly when each phrase is spoken, vs old fixed 3s chunks).
+     (å­å¹ appear exactly when each phrase is spoken, vs old fixed 3s chunks).
    - FAILSAFE: falls back to evenly-spaced chunks if whisper unavailable/fails,
      so video assembly NEVER breaks. Shorts skip whisper (too short, keep fast).
    - video_assembler.add_subtitles() now accepts audio_path and uses it.
-✅ Step 25d: YOUTUBE_CHANNEL_ID env bug FIXED (2026-08-15)
+â Step 25d: YOUTUBE_CHANNEL_ID env bug FIXED (2026-08-15)
    - First cloud run showed YOUTUBE_CHANNEL_ID empty in env (secret name mismatch).
    - Workflows now map secrets.YOUTUBE_CHANNEL_ID_CH1 -> env YOUTUBE_CHANNEL_ID;
      config.py also hardcodes fallback UCd5yt5eiM97UDyWkt9mZGQw.
    - Verified: CH1 channel id prints UCd5yt5eiM97UDyWkt9mZGQw locally.
-✅ Step 25e: CHANNEL BRANDING created (2026-08-15)
+â Step 25e: CHANNEL BRANDING created (2026-08-15)
    - scripts/generate_channel_branding.py (SDXL + PIL text): profile.png (800x800),
      banner.png (2560x1440) -> assets/branding/.
    - docs/CHANNEL_SETUP_GUIDE.md: full channel setup (name/handle @ariafuturetech,
      description w/ AI disclosure, SEO keywords, upload defaults, advanced settings).
    - USER REPLACED with own images: assets/branding/profile.jpg + openart banner.
-✅ Step 25f: DAILY RUN SPLIT INTO MORNING + NIGHT (2026-08-15)
+â Step 25f: DAILY RUN SPLIT INTO MORNING + NIGHT (2026-08-15)
    - User: "post one video morning, one at night; 2 long + 4 shorts daily".
    - config.py: LONGFORM_TARGET + SHORTS_TARGET env (default 2/4).
    - daily_morning.yml (06:00 UTC) + daily_night.yml (18:00 UTC): each 1 long + 2 shorts.
    - Old daily_automation.yml DELETED (single-run approach timed out ~2h).
    - Both workflows get LONGFORM_TARGET=1, SHORTS_TARGET=2, 120-min timeout.
-✅ Step 25g: FIRST FULL PRODUCTION RUN = MORNING RUN SUCCESS (2026-08-15, run 31876311262)
+â Step 25g: FIRST FULL PRODUCTION RUN = MORNING RUN SUCCESS (2026-08-15, run 31876311262)
    - workflow_dispatch via API (JSON via --data-binary @file; PowerShell -d quoting fails).
    - SUCCESS in ~112 min. 1 long-form PASS ("Gemini 2.0 Flash vs GPT-4o: Is This Finally
      The AI Killer?", 10:42, 1920x1080, 1666 words, uploaded=Y) + 2 shorts PASS (0:45,
@@ -404,15 +426,15 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
      must re-list artifacts for a FRESH signed URL (old URL -> truncated/corrupt zip).
    - Local YouTube token is 401-stale vs GitHub's working refresh token: verify uploads
      via GitHub reports, not the local API.
-✅ Step 25h: SADTALKER tenacity BUG FIXED (2026-08-15, commit 9c800ec)
+â Step 25h: SADTALKER tenacity BUG FIXED (2026-08-15, commit 9c800ec)
    - "exceptions must derive from BaseException" -> tenacity `raise retry_exc from
      fut.exception()` when replicate stores a non-BaseException error.
    - FIX: reraise=True on ALL @retry decorators (media_generator.generate_image_sdxl,
      generate_voice_xtts, sadtalker_host.generate_talking_clip_sadtalker).
    - Verified via local simulation (real FakeModelError caught). Live test = night run.
-   - ❗ SUPERSEEDED (see Step 25l): reraise=True was NOT the real fix. The error message
+   - â SUPERSEEDED (see Step 25l): reraise=True was NOT the real fix. The error message
      was faithful to the actual Replicate prediction failure - see root cause below.
-✅ Step 25l: SADTALKER ROOT CAUSE FOUND + FIXED (2026-08-15, commits 03a17bc/a11f196/9cfc4d3)
+â Step 25l: SADTALKER ROOT CAUSE FOUND + FIXED (2026-08-15, commits 03a17bc/a11f196/9cfc4d3)
    - Night run (31882911455) completed SUCCESS (~121 min, 3/3 uploaded) but SadTalker STILL
      failed -> static portrait fallback again. Full log saved %TEMP%\opencode\night_run_log.txt.
    - Dispatched .github/workflows/sadtalker_diag.yml (id 335051067) -> REAL traceback:
@@ -430,23 +452,23 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
      first). src/main_pipeline.py now passes host_portrait to generate_host_intro instead of
      topic images. compile OK + get_host_portrait resolves correctly. Pushed to master.
    - NEXT VERIFY: next run should show SadTalker "used" (animated host) for the first time.
-✅ Step 25i: KEN BURNS + CROSSFADE (2026-08-15, commit a3763f5)
+â Step 25i: KEN BURNS + CROSSFADE (2026-08-15, commit a3763f5)
    - video_assembler._ken_burns(): slow zoom (in/out alternating) centered on a fixed
      output canvas (fixes off-size bug). create_video_from_images adds CrossFadeOut(0.5).
    - Tested: 3 images -> 15s video at exact (1920,1080).
-✅ Step 25j: LOCAL GPU MODELS + RUNPOD SCRIPTS (2026-08-15, commit a3763f5)
+â Step 25j: LOCAL GPU MODELS + RUNPOD SCRIPTS (2026-08-15, commit a3763f5)
    - src/local_models.py: generate_image_local (diffusers SDXL), generate_voice_local
      (Coqui TTS), generate_host_clip_local (SadTalker inference.py subprocess).
      Enabled by USE_LOCAL_MODELS=1 + /models. Local takes priority over Replicate.
    - scripts/runpod_provision.sh (apt ffmpeg, venv, torch cu121, model weights to /models)
      + scripts/runpod_entrypoint.sh (sources server_secrets.env, runs pipeline).
    - scripts/server_secrets.env.example + .gitignore entries added.
-✅ Step 25k: PER-UPLOAD TELEGRAM ALERT (2026-08-15, commit 8abd236)
-   - telegram_notifier.send_upload_notification(): "<b>📤 New video uploaded (PRIVATE -
+â Step 25k: PER-UPLOAD TELEGRAM ALERT (2026-08-15, commit 8abd236)
+   - telegram_notifier.send_upload_notification(): "<b>ð¤ New video uploaded (PRIVATE -
      awaiting your review)</b>" + title, SHORT/LONG-FORM, duration, watch link, private note.
    - youtube_uploader.batch_upload fires it after each successful private upload.
    - Tested locally: message SENT (311 chars, True).
-✅ Step 25m: 120-MIN TIMEOUT DIAGNOSED + FIXED (2026-08-16, commit aad3c49)
+â Step 25m: 120-MIN TIMEOUT DIAGNOSED + FIXED (2026-08-16, commit aad3c49)
    - BOTH scheduled runs TIMED OUT at 120 min: night 31902696643 + morning 31923191736
      (each sat silent ~105 min, then killed). Root cause found by comparing log timelines:
      whisper "base" model for timed subtitles on the CPU-only GitHub runner consumed
@@ -460,7 +482,7 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
      ... 102 KB" - first time animated host produced!) and static host clips now skipped
      (audio-delay fix). Both prior fixes are live and good.
    - Test re-dispatch: run 31928519360 (morning workflow) to confirm no timeout.
-✅ Step 31: POLLINATIONS 402 FREE_LIMIT RATE-LIMIT FIX (2026-11-15)
+â Step 31: POLLINATIONS 402 FREE_LIMIT RATE-LIMIT FIX (2026-11-15)
    - Root cause of the 2026-11-14 "USED FALLBACK METHOD - NEEDS MANUAL REVIEW" report:
      Pollinations anonymous tier now allows only 1 image / 45s / IP (HTTP 402 FREE_LIMIT,
      error: "Free limit reached: 1 image every 45 seconds per IP"). The pipeline fired
@@ -474,7 +496,7 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
      unlimited images if the free signup is ever wanted; not needed with rate limiting.
    - Verified: reproduced the 402 live (1 OK, then 402s) + read-back of patched code.
      py_compile NOT run locally (no Python on this machine) - next scheduled run is the test.
-✅ Step 32: YOUTUBE OAUTH 400 FIX - CONSENT APP PUBLISHED + NEW DESKTOP CLIENT + FRESH TOKENS (2026-12-12)
+â Step 32: YOUTUBE OAUTH 400 FIX - CONSENT APP PUBLISHED + NEW DESKTOP CLIENT + FRESH TOKENS (2026-12-12)
    - Root cause of every YouTube upload failure since Oct: Google Cloud OAuth consent
      screen for project aiscriptforyoutube was stuck in "Testing" status. Apps in Testing
      expire refresh tokens after 7 days -> stored refresh token died (Oct 14) and every
@@ -511,21 +533,21 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
 # 8. WHAT'S PENDING (NEXT STEPS)
 # ============================================================
 
-🔜 STEP 26: NEXT RUN = FIRST VERIFY OF THE REAL SADTALKER FIX (18:00 UTC night run)
+ð STEP 26: NEXT RUN = FIRST VERIFY OF THE REAL SADTALKER FIX (18:00 UTC night run)
    - The fix (commit 9cfc4d3) feeds a dedicated real-face portrait. Watch fallback log:
      does SadTalker finally show "used" (animated host) instead of static fallback?
    - If still failing: check that profile.jpg is committed (it is) + runner has it
      (assets/branding/profile.jpg). Diagnostic workflow id 335051067 available to re-run.
 
-🔜 STEP 27: Review + publish tonight's uploads on YouTube Studio
+ð STEP 27: Review + publish tonight's uploads on YouTube Studio
    - User validates PRIVATE videos, then makes public manually.
 
-🔜 STEP 28: Decide GPU server for Channel 2
+ð STEP 28: Decide GPU server for Channel 2
    - Option A (recommended): rent 4090 GPU (~$15-25/mo) + USE_LOCAL_MODELS=1 ->
      $0 Replicate for Ch.2. Scripts ready (runpod_provision.sh + entrypoint).
    - Option B: keep Replicate (~$1/run, ~$2.35 credit left).
 
-🔜 STEP 29: RUNPOD 4090 SERVER (DECIDED 2026-08-16; code-ready) - NOW OPTIONAL
+ð STEP 29: RUNPOD 4090 SERVER (DECIDED 2026-08-16; code-ready) - NOW OPTIONAL
    - OPTIONAL QUALITY UPGRADE. FREE_TIER=1 (2026-08-18) means NO server needed.
    - DECISION: RunPod RTX 4090 Community Cloud on-demand ~$0.34/hr (~$15-25/mo all-in).
       Vast.ai rejected (interruptible marketplace = mid-run evictions break set-and-forget).
@@ -540,11 +562,11 @@ RUNNING COST: ~$2.40/month (Replicate) + $0.83/month (Gemini) = ~$3.23/month
       (2) sign up RunPod, deploy pod from runpod_provision.sh + entrypoint, (3) drop all secrets
       into scripts/server_secrets.env on the pod. Start with Ch.1+Ch.2; Ch.3 later.
 
-🔜 STEP 30: Create Channel 2 & 3 (separate accounts)
+ð STEP 30: Create Channel 2 & 3 (separate accounts)
    - New Gmail per channel, YouTube channel, OAuth2. Creds fill server_secrets.env ->
      channels auto-activate. No config edits needed anymore.
 
-🔜 LATER (deferred): analytics scorecard, Instagram Reels posting (user said
+ð LATER (deferred): analytics scorecard, Instagram Reels posting (user said
    "not required as of now, future task").
 
 DECLINED 2026-08-15: mobile/Telegram -> opencode fix bridge (opencode serve +
@@ -647,11 +669,11 @@ CHANNEL 1: Aria Future
 # 12. REJECTED CONCEPTS (Don't Suggest These)
 # ============================================================
 
-❌ Anti-Detection/Proxies - Not needed (low volume + manual publish)
-❌ Plagiarism APIs - Gemini rewrite is sufficiently transformative
-❌ A/B Testing Framework - For channels with 100K+ subscribers
-❌ Analytics Dashboard - YouTube Studio has free analytics
-❌ SEO Optimizer API - Gemini can do this in the script prompt
+â Anti-Detection/Proxies - Not needed (low volume + manual publish)
+â Plagiarism APIs - Gemini rewrite is sufficiently transformative
+â A/B Testing Framework - For channels with 100K+ subscribers
+â Analytics Dashboard - YouTube Studio has free analytics
+â SEO Optimizer API - Gemini can do this in the script prompt
 
 
 # ============================================================
@@ -700,7 +722,7 @@ IF ARTIFACT DOWNLOAD IS CORRUPT/TRUNCATED:
   to get a FRESH URL, then download. Old URL -> BadZipFile/142-byte file.
 
 IF SADTALKER ERRORS "exceptions must derive from BaseException":
-- ❗ REAL ROOT CAUSE (2026-08-15): the source_image has NO detectable face.
+- â REAL ROOT CAUSE (2026-08-15): the source_image has NO detectable face.
   SadTalker face detection fails server-side -> model raises a string error ->
   SDK faithfully reports it as prediction.error (replicate/run.py:81 ModelError).
   This reproduces LOCALLY too (verified with synthetic faceless image).
