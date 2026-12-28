@@ -13,6 +13,7 @@ NOTE: Must use specific model version IDs, NOT :latest tag.
 """
 
 import os
+import json
 import time
 import random
 import urllib.parse
@@ -149,8 +150,11 @@ CHANNEL_SEEDS = {
 # Voice configurations per channel
 VOICE_CONFIG = {
     "channel_1": {
-        "voice": "en-US-JennyNeural",
+        # AvaMultilingual sounds markedly more natural than Jenny on long
+        # narration; slight rate bump keeps the pacing from dragging.
+        "voice": "en-US-AvaMultilingualNeural",
         "style": "cheerful",
+        "rate": "+3%",
     },
 }
 
@@ -219,7 +223,7 @@ def _pollinations_wait_slot() -> None:
     _pollinations_last_request_ts = time.time()
 
 
-def generate_image_pollinations(prompt: str, channel: str = "channel_1", width: int = 1024, height: int = 1024) -> str:
+def generate_image_pollinations(prompt: str, channel: str = "channel_1", width: int = 1920, height: int = 1080) -> str:
     """
     FREE TIER primary image generation via Pollinations.ai (no API key, $0).
     Pollinations runs a free Stable Diffusion image endpoint:
@@ -240,7 +244,10 @@ def generate_image_pollinations(prompt: str, channel: str = "channel_1", width: 
 
     print(f"[POLLINATIONS] Generating free image for {channel}...")
     last_error: Exception = RuntimeError("Pollinations not attempted")
-    for attempt in range(3):
+    #6 attempts (~5-6 min window) instead of3: transient Pollinations 5xx
+    # blips have lasted longer than the old ~2-min window (2026-12-24/25 runs
+    # each burned a placeholder -> degraded video -> no shorts -> gate fail).
+    for attempt in range(6):
         _pollinations_wait_slot()
         try:
             # Pollinations can take a while on first cold call; generous timeout.
@@ -250,7 +257,7 @@ def generate_image_pollinations(prompt: str, channel: str = "channel_1", width: 
                     detail = resp.json().get("error", {}).get("message", "free limit reached")
                 except Exception:
                     detail = resp.text[:120]
-                print(f"[POLLINATIONS] 402 FREE_LIMIT (attempt {attempt + 1}/3): {detail}")
+                print(f"[POLLINATIONS] 402 FREE_LIMIT (attempt {attempt + 1}/6): {detail}")
                 last_error = RuntimeError(f"402 FREE_LIMIT: {detail}")
                 continue  # next loop iteration waits out the 45s window
             resp.raise_for_status()
@@ -265,8 +272,10 @@ def generate_image_pollinations(prompt: str, channel: str = "channel_1", width: 
             return str(filepath)
         except Exception as e:
             last_error = e
-            print(f"[POLLINATIONS] attempt {attempt + 1}/3 failed: {str(e)[:150]}")
-            time.sleep(5)
+            print(f"[POLLINATIONS] attempt {attempt + 1}/6 failed: {str(e)[:150]}")
+            # Back off longer for server errors (5xx) - short blips outlasted5s.
+            time.sleep(15 if getattr(e, "response", None) is not None and
+                      getattr(e.response, "status_code", 0) >= 500 else 5)
 
     log_fallback("image", "Pollinations free", "failed", str(last_error)[:200])
     raise last_error
@@ -281,14 +290,14 @@ def generate_image_fallback(prompt: str, channel: str) -> str:
     
     print(f"[FALLBACK] Generating placeholder image for {channel}...")
     
-    # Create a branded 1024x1024 placeholder with channel name
-    img = Image.new("RGB", (1024, 1024), color=(30, 30, 60))
+    # Create a branded 1920x1080 placeholder (16:9 so it never gets stretched)
+    img = Image.new("RGB", (1920, 1080), color=(30, 30, 60))
     draw = ImageDraw.Draw(img)
     
     # Simple gradient-ish pattern
-    for x in range(0, 1024, 64):
-        shade = int(30 + x / 1024 * 40)
-        draw.rectangle([x, 0, x + 64, 1024], fill=(shade, shade, shade + 20))
+    for x in range(0, 1920, 64):
+        shade = int(30 + x / 1920 * 40)
+        draw.rectangle([x, 0, x + 64, 1080], fill=(shade, shade, shade + 20))
     
     filename = f"{channel}_img_{int(time.time())}_{random.randint(100,999)}.png"
     filepath = IMAGES_DIR / filename
@@ -421,20 +430,57 @@ def generate_voice_edgetts(text: str, channel: str = "channel_1") -> str:
         log_fallback("voice", "EdgeTTS free", "failed", "edge-tts not installed")
         raise
 
-    voice_name = VOICE_CONFIG.get(channel, VOICE_CONFIG["channel_1"])["voice"]
+    voice_cfg = VOICE_CONFIG.get(channel, VOICE_CONFIG["channel_1"])
+    voice_name = voice_cfg["voice"]
+    rate = voice_cfg.get("rate", "+0%")
     final_path = AUDIO_DIR / f"{channel}_freevoice_{int(time.time())}_{random.randint(100,999)}.mp3"
     text_for_tts = text[:20000]
 
     print(f"[EDGETTS] Generating free voice for {channel}...")
     chunks = [text_for_tts[i:i + 4000] for i in range(0, len(text_for_tts), 4000)]
     chunk_paths = []
+    word_events = []  # {"start","end","text"} in FINAL-audio seconds
+
+    def _probe_duration(path) -> float:
+        """Duration of one synthesized chunk (base offset for the next one)."""
+        try:
+            import subprocess
+            r = subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                 "-of", "csv=p=0", str(path)],
+                capture_output=True, text=True, timeout=30)
+            return float((r.stdout or "0").strip() or 0)
+        except Exception:
+            return 0.0
+
     try:
         async def _run():
+            base = 0.0
             for idx, chunk in enumerate(chunks):
-                com = edge_tts.Communicate(chunk, voice_name)
+                # boundary="WordBoundary" makes edge-tts emit per-word timing
+                # events -> free speech-synced captions (no whisper/GPU).
+                # Older edge-tts without the kwarg falls back gracefully.
+                try:
+                    com = edge_tts.Communicate(chunk, voice_name, rate=rate,
+                                               boundary="WordBoundary")
+                except TypeError:
+                    com = edge_tts.Communicate(chunk, voice_name, rate=rate)
                 tmp = AUDIO_DIR / f"{final_path.stem}_ch{idx}.mp3"
-                await com.save(str(tmp))
+                chunk_words = []
+                with open(tmp, "wb") as fh:
+                    async for ev in com.stream():
+                        if ev.get("type") == "audio":
+                            fh.write(ev["data"])
+                        elif ev.get("type") == "WordBoundary":
+                            s = ev.get("offset", 0) / 1e7
+                            chunk_words.append({
+                                "start": round(base + s, 3),
+                                "end": round(base + s + ev.get("duration", 0) / 1e7, 3),
+                                "text": ev.get("text", ""),
+                            })
                 chunk_paths.append(tmp)
+                word_events.extend(chunk_words)
+                base += _probe_duration(tmp)
 
         asyncio.run(_run())
         if not chunk_paths:
@@ -459,6 +505,17 @@ def generate_voice_edgetts(text: str, channel: str = "channel_1") -> str:
         if os.path.exists(final_path) and os.path.getsize(final_path) > 0:
             log_fallback("voice", "EdgeTTS free", "used", f"{len(chunks)} chunk(s)")
             print(f"[EDGETTS] Audio saved: {final_path.name}")
+            # Sidecar word timings -> subtitle_timing + shot pacing read this.
+            if word_events:
+                words_path = final_path.with_name(final_path.stem + "_words.json")
+                try:
+                    words_path.write_text(
+                        json.dumps({"voice": voice_name, "words": word_events}),
+                        encoding="utf-8")
+                    print(f"[EDGETTS] Word timings saved: {words_path.name} "
+                          f"({len(word_events)} words)")
+                except Exception as e:
+                    print(f"[EDGETTS] Word timing save failed: {e}")
             return str(final_path)
         raise RuntimeError("EdgeTTS saved empty file")
     except Exception as e:
@@ -577,10 +634,16 @@ def _kaggle_voice(text: str, channel: str) -> str:
 
 
 def generate_video_visuals(prompt: str, channel: str, num_images: int = 10) -> list:
+    print(f"[VISUALS] Generating {num_images} images for '{prompt[:50]}...'")
     image_paths = []
     
+    # Style suffix: keeps every shot visually consistent and raises prompt
+    # quality above the bare video title (title-only prompts made mushy,
+    # inconsistent frames).
+    style = ("cinematic photograph, rich detail, soft natural lighting, "
+             "shallow depth of field, high quality, no text, no watermark, no logo")
     for i in range(num_images):
-        varied_prompt = f"{prompt}, shot {i+1}, different angle"
+        varied_prompt = f"{prompt}, shot {i+1}, different angle, {style}"
         try:
             path = generate_image(varied_prompt, channel)
             image_paths.append(path)
