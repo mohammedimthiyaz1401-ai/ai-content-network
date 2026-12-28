@@ -22,8 +22,10 @@ from moviepy import (
     ImageClip,
     AudioFileClip,
     CompositeVideoClip,
+    CompositeAudioClip,
     concatenate_videoclips,
     VideoFileClip,
+    afx,
 )
 from PIL import Image, ImageDraw, ImageFont
 
@@ -153,31 +155,186 @@ def _ken_burns(clip, output_size: tuple, zoom_from: float = 1.0, zoom_to: float 
         return clip.resized(output_size)
 
 
-def load_images(image_paths: List[str]) -> List[ImageClip]:
+def load_images(
+    image_paths: List[str],
+    durations: Optional[List[float]] = None,
+) -> List[ImageClip]:
     """
     Load images and create clips.
-    
+
     Args:
         image_paths: List of image file paths
-    
+        durations: Optional per-image durations (seconds). Falls back to
+            IMAGE_DURATION for missing/None entries.
+
     Returns:
         List of ImageClip objects
     """
     clips = []
-    
-    for path in image_paths:
+
+    for i, path in enumerate(image_paths):
         if os.path.exists(path):
             try:
-                clip = ImageClip(path).with_duration(IMAGE_DURATION)
+                dur = IMAGE_DURATION
+                if durations and i < len(durations) and durations[i]:
+                    dur = max(1.0, float(durations[i]))
+                clip = ImageClip(path).with_duration(dur)
                 clips.append(clip)
             except Exception as e:
                 print(f"[WARN] Failed to load image {path}: {e}")
-    
+
     print(f"[IMAGES] Loaded {len(clips)} image clips")
     return clips
 
 
-def create_video_from_images(image_paths: List[str], output_size: tuple = LONG_FORM_SIZE) -> Optional[CompositeVideoClip]:
+def _audio_duration(path: str) -> float:
+    """Duration of an audio file via ffprobe (0.0 when unavailable)."""
+    try:
+        import subprocess
+        r = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True, timeout=30)
+        return float((r.stdout or "0").strip() or 0)
+    except Exception:
+        return 0.0
+
+
+def compute_shot_durations(
+    audio_path: str,
+    n_images: int,
+    min_shot: float = 2.5,
+) -> Optional[List[float]]:
+    """
+    Sentence-aligned shot pacing: cut images at sentence ends / speech
+    pauses (from the edge-tts word sidecar) instead of a flat IMAGE_DURATION.
+
+    Returns a list of n_images durations summing to the audio duration,
+    or None when word timings are unavailable (caller keeps old behavior).
+
+    WHY IT MATTERS: a cut that lands mid-sentence or right after a hook
+    reads as amateur; cutting on natural pauses makes the video feel edited.
+    """
+    if n_images <= 1:
+        return None
+    try:
+        from subtitle_timing import load_word_timings
+        words = load_word_timings(audio_path)
+        if not words:
+            return None
+        total = _audio_duration(audio_path)
+        if total <= 0:
+            total = float(words[-1]["end"]) + 0.5
+        if total < n_images * min_shot:
+            return None  # too short to pace; uniform is safer
+
+        # Candidate cut points: sentence ends and pauses >= 0.45s.
+        cands: List[float] = []
+        for i, w in enumerate(words):
+            ends_sent = w["text"].rstrip().endswith((".", "!", "?"))
+            nxt = words[i + 1] if i + 1 < len(words) else None
+            pause = (nxt["start"] - w["end"]) if nxt else 999.0
+            if ends_sent or pause >= 0.45:
+                cands.append(min(w["end"] + 0.2,
+                                 (w["end"] + nxt["start"]) / 2 if nxt else w["end"] + 0.2))
+        if not cands:
+            return None
+
+        ideal = total / n_images
+        cuts = [0.0]
+        for k in range(1, n_images):
+            target = ideal * k
+            best = min(cands, key=lambda c: abs(c - target))
+            cut = best if abs(best - target) <= ideal * 0.45 else target
+            # Keep shots >= min_shot apart and leave room for the rest.
+            lo = cuts[-1] + min_shot
+            hi = total - min_shot * (n_images - k)
+            cuts.append(min(max(cut, lo), hi) if hi >= lo else target)
+        cuts.append(total)
+
+        durations = [round(cuts[i + 1] - cuts[i], 2) for i in range(n_images)]
+        # Force an exact sum so video.duration == audio.duration (no loop/subclip).
+        durations[-1] = round(max(min_shot, total - sum(durations[:-1])), 2)
+        print(f"[PACING] {n_images} shots snapped to sentence/pause boundaries "
+              f"(audio {total:.1f}s, shots {durations[0]}-{max(durations)}s)")
+        return durations
+    except Exception as e:
+        print(f"[PACING] Shot pacing skipped ({str(e)[:120]}) - uniform timing")
+        return None
+
+
+def _ensure_music_bed() -> Optional[Path]:
+    """
+    Return the path to a calm ambient music loop, generating it once with
+    numpy when missing (no external asset/license needed, $0).
+
+    The bed is ~-16 dB under the voice when mixed (see MUSIC_BED_VOLUME),
+    so it reads as production value rather than a competing track.
+    """
+    bed = ASSETS_DIR / "music" / "bed.wav"
+    try:
+        if bed.exists() and bed.stat().st_size > 10000:
+            return bed
+        import numpy as np
+        import wave
+
+        sr = 44100
+        dur = 64.0  # 4 x 16s chords
+        t = np.arange(int(sr * dur)) / sr
+        # Warm ambient progression: Am9 -> Fmaj9 -> Cmaj7 -> G6.
+        chords = [
+            [220.00, 261.63, 329.63, 493.88],
+            [174.61, 261.63, 329.63, 440.00],
+            [261.63, 329.63, 392.00, 493.88],
+            [196.00, 246.94, 293.66, 392.00],
+        ]
+        seg = dur / len(chords)
+        mix = np.zeros_like(t)
+        for ci, chord in enumerate(chords):
+            start = ci * seg
+            mask = (t >= start) & (t < start + seg)
+            local = t[mask] - start
+            # 2s attack/release so chord changes never click.
+            env = np.clip(np.minimum(local / 2.0, (seg - local) / 2.0), 0, 1)
+            sig = np.zeros_like(local)
+            for f in chord:
+                sig += np.sin(2 * np.pi * f * local) * 0.5
+                sig += np.sin(2 * np.pi * f * 1.003 * local + 1.7) * 0.3
+                sig += np.sin(2 * np.pi * f * 2.0 * local + 0.6) * 0.08
+            mix[mask] = sig * env / len(chord)
+        # Slow global swell so the bed "breathes".
+        mix *= 0.85 + 0.15 * np.sin(2 * np.pi * t / 16.0)
+        peak = float(np.max(np.abs(mix))) or 1.0
+        mix = mix / peak * 0.5
+
+        # Stereo width: tiny delay on the right channel.
+        delay = int(sr * 0.02)
+        right = np.roll(mix, delay)
+        right[:delay] = 0.0
+        pcm = (np.stack([mix, right], axis=1) * 32767).astype(np.int16)
+
+        bed.parent.mkdir(parents=True, exist_ok=True)
+        with wave.open(str(bed), "wb") as w:
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(sr)
+            w.writeframes(pcm.tobytes())
+        print(f"[MUSIC] Generated ambient bed: {bed.name} ({dur:.0f}s)")
+        return bed
+    except Exception as e:
+        print(f"[MUSIC] Bed unavailable ({str(e)[:120]}) - voice only")
+        return None
+
+
+# Music sits well under narration: ~-16 dB relative to the voice track.
+MUSIC_BED_VOLUME = 0.15
+
+
+def create_video_from_images(
+    image_paths: List[str],
+    output_size: tuple = LONG_FORM_SIZE,
+    durations: Optional[List[float]] = None,
+) -> Optional[CompositeVideoClip]:
     """
     Create video from images with proper sizing + Ken Burns motion + crossfades
     so slides aren't a static slideshow.
@@ -185,11 +342,12 @@ def create_video_from_images(image_paths: List[str], output_size: tuple = LONG_F
     Args:
         image_paths: List of image paths
         output_size: Target video size (width, height)
+        durations: Optional per-image durations for sentence-aligned pacing
     
     Returns:
         CompositeVideoClip or None
     """
-    clips = load_images(image_paths)
+    clips = load_images(image_paths, durations=durations)
     
     if not clips:
         print("[ERROR] No image clips loaded")
@@ -497,7 +655,11 @@ def assemble_video(
     print(f"{'='*60}")
     
     print("\n[1/5] Creating video from images...")
-    video = create_video_from_images(image_paths, output_size)
+    # Sentence-aligned shot pacing when word timings exist (else uniform).
+    durations = None
+    if audio_path and os.path.exists(audio_path):
+        durations = compute_shot_durations(audio_path, len(image_paths))
+    video = create_video_from_images(image_paths, output_size, durations=durations)
     
     if video is None:
         raise Exception("Failed to create video from images")
@@ -514,8 +676,26 @@ def assemble_video(
                 loops_needed = int(audio.duration / video.duration) + 1
                 video = concatenate_videoclips([video] * loops_needed, method="compose")
                 video = video.subclipped(0, audio.duration)
-            
-            video = video.with_audio(audio)
+
+            # Soft ambient bed under the voice (~-16 dB): generated once
+            # with numpy, looped to the voice length, faded at the edges.
+            tracks = [audio]
+            bed_path = _ensure_music_bed()
+            if bed_path:
+                try:
+                    bed = AudioFileClip(str(bed_path))
+                    bed = bed.with_effects([
+                        afx.AudioLoop(duration=audio.duration),
+                        afx.MultiplyVolume(MUSIC_BED_VOLUME),
+                        afx.AudioFadeIn(1.5),
+                        afx.AudioFadeOut(2.0),
+                    ])
+                    tracks.append(bed)
+                    print(f"[2/5] Music bed mixed at volume {MUSIC_BED_VOLUME}")
+                except Exception as e:
+                    print(f"[WARN] Music bed skipped: {str(e)[:120]}")
+
+            video = video.with_audio(CompositeAudioClip(tracks))
             print(f"[2/5] Audio added: {audio.duration}s")
         except Exception as e:
             print(f"[WARN] Audio addition failed: {e}")
@@ -553,6 +733,8 @@ def assemble_video(
     # time (long-form runs were landing at 117-121 minutes, right at the job
     # timeout). 'veryfast' is ~2-2.5x quicker at the same CRF with only a
     # marginal quality difference for this content; shorts keep 'fast'.
+    # crf17 (vs x264 default crf23): YouTube re-encodes uploads, so a
+    # cleaner source visibly reduces banding/smearing on gradients.
     video.write_videofile(
         output_path,
         fps=FPS,
@@ -560,6 +742,7 @@ def assemble_video(
         audio_codec="aac",
         threads=4,
         preset="veryfast" if not is_short else "fast",
+        ffmpeg_params=["-crf", "17"],
         logger=None,
     )
     
@@ -611,6 +794,7 @@ def create_short_from_longform(
             audio_codec="aac",
             threads=2,
             preset="fast",
+            ffmpeg_params=["-crf", "17"],
             logger=None,
         )
         
